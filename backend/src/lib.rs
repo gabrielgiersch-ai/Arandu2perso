@@ -1263,8 +1263,11 @@ async fn download_from_url(
 }
 
 #[tauri::command]
-async fn get_llamacpp_releases() -> Result<Vec<LlamaCppRelease>, String> {
-    llamacpp_manager::fetch_llamacpp_releases()
+async fn get_llamacpp_releases(
+    repo_owner: Option<String>,
+    repo_name: Option<String>,
+) -> Result<Vec<LlamaCppRelease>, String> {
+    llamacpp_manager::fetch_llamacpp_releases(repo_owner, repo_name)
         .await
         .map_err(|e| format!("Failed to fetch llama.cpp releases: {}", e))
 }

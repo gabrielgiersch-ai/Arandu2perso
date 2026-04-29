@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arandu</title>
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/search-history.css">
+    <link rel="stylesheet" href="css/search-folder.css">
+    <!-- Dock Trigger Zone (for handling iframes) -->
+    <div id="dock-trigger"></div>
+
+    <script src="modules/theme-definitions.js"></script>
+    <script>
+        // Immediate theme loading to prevent color flash
+        (function () {
+            // Get theme from server-provided variable or default to navy
+            const theme = '{{ global_config.theme_color or "navy" }}';
+
+            // Apply the selected theme immediately using centralized definitions
+            const selectedTheme = themeDefinitions[theme] || themeDefinitions.navy;
+            const root = document.documentElement;
+
+            root.style.setProperty('--theme-primary', selectedTheme.primary);
+            root.style.setProperty('--theme-light', selectedTheme.light);
+            root.style.setProperty('--theme-dark', selectedTheme.dark);
+            root.style.setProperty('--theme-accent', selectedTheme.accent);
+            root.style.setProperty('--theme-bg', selectedTheme.bg);
+            root.style.setProperty('--theme-surface', selectedTheme.surface);
+            root.style.setProperty('--theme-error', selectedTheme.error);
+            root.style.setProperty('--theme-error-bg', selectedTheme.errorBg);
+            root.style.setProperty('--theme-warning', selectedTheme.warning);
+            root.style.setProperty('--theme-warning-bg', selectedTheme.warningBg);
+            root.style.setProperty('--theme-success', selectedTheme.success);
+            root.style.setProperty('--theme-success-bg', selectedTheme.successBg);
+            root.style.setProperty('--theme-surface-light', selectedTheme.surfaceLight);
+            root.style.setProperty('--theme-text', selectedTheme.text);
+            root.style.setProperty('--theme-text-muted', selectedTheme.textMuted);
+            root.style.setProperty('--theme-border', selectedTheme.border);
+            root.style.setProperty('--theme-hover', selectedTheme.hover);
+            root.style.setProperty('--theme-gradient-start', selectedTheme.gradientStart);
+            root.style.setProperty('--theme-gradient-middle', selectedTheme.gradientMiddle);
+            root.style.setProperty('--theme-gradient-end', selectedTheme.gradientEnd);
+            root.style.setProperty('--theme-glow', selectedTheme.glow);
+            root.style.setProperty('--theme-glow-light', selectedTheme.glowLight);
+            root.style.setProperty('--theme-glow-strong', selectedTheme.glowStrong);
+            root.style.setProperty('--theme-bg-light', selectedTheme.bgLight);
+            root.style.setProperty('--theme-bg-medium', selectedTheme.bgMedium);
+            root.style.setProperty('--theme-bg-strong', selectedTheme.bgStrong);
+        })();
+    </script>
+    <script src="modules/search-history.js" defer></script>
+    <script src="desktop.js" defer></script>
+    <script src="modules/modal-dialog.js" defer></script>
+
+    <script src="modules/huggingface-app.js" defer></script>
+    <script src="modules/terminal-manager.js" defer></script>
+    <script src="modules/properties-manager.js" defer></script>
+    <script src="modules/download-manager.js" defer></script>
+    <script src="modules/llamacpp-manager.js" defer></script>
+    <script src="modules/module-manager.js" defer></script>
+</head>
+
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loading-screen">
+        <div class="loading-content">
+            <h1 class="loading-title">Arandu</h1>
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+    <div class="desktop" id="desktop">
+        <!-- Desktop Icons Area -->
+        <div class="desktop-icons" id="desktop-icons">
+            <!-- Models will be populated dynamically by Tauri -->
+        </div>
+
+        <!-- Model Info Hint -->
+        <div class="model-hint hidden" id="model-hint"></div>
+
+        <!-- Architecture Models List -->
+        <div class="architecture-models-list hidden" id="architecture-models-list"></div>
+
+        <!-- RAM and VRAM usage indicators on desktop -->
+        <div class="desktop-memory-monitor" id="desktop-memory-monitor" title="System Information">
+            <div class="memory-monitor-details" id="memory-monitor-details">
+                <!-- Details will be populated here -->
+            </div>
+            <div class="memory-bars-wrapper">
+                <div class="memory-bar-container" title="RAM Usage">
+                    <div class="memory-bar-ram memory-bar">
+                        <div class="memory-fill"></div>
+                        <div class="memory-text">RAM</div>
+                    </div>
+                </div>
+                <div class="memory-bar-container" title="VRAM Usage">
+                    <div class="memory-bar-vram memory-bar">
+                        <div class="memory-fill"></div>
+                        <div class="memory-text">VRAM</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- macOS-style Dock -->
+        <div class="dock" id="dock">
+            <!-- Permanent app icons -->
+            <button class="dock-item permanent" id="search-dock-icon" title="Models" data-app="search">
+                <span class="material-icons">folder_copy</span>
+            </button>
+            <div class="dock-separator"></div>
+            <button class="dock-item permanent" id="settings-dock-icon" title="Settings" data-app="settings">
+                <span class="material-icons">settings</span>
+            </button>
+            <button class="dock-item permanent" id="huggingface-dock-icon" title="Hugging Face Models"
+                data-app="huggingface">
+                <div class="dock-icon-mask"></div>
+            </button>
+            <button class="dock-item permanent" id="llamacpp-dock-icon" title="Llama.cpp Releases" data-app="llamacpp">
+                <div class="dock-icon-mask"></div>
+            </button>
+            <div class="dock-separator"></div>
+            <!-- New terminals will be inserted here -->
+            <div class="dock-separator-bottom"></div>
+            <!-- Downloads - at the very bottom of taskbar -->
+            <button class="dock-item permanent" id="downloads-dock-icon" title="Download History" data-app="downloads">
+                <span class="material-icons">download</span>
+                <div class="dock-progress-container hidden">
+                    <div class="dock-progress-bar"></div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Menu - Hidden (replaced by taskbar icons) -->
+    <div class="start-menu hidden" id="start-menu" style="display: none;">
+        <div class="start-menu-header">
+            <h3>Arandu</h3>
+        </div>
+        <div class="start-menu-items">
+            <div class="start-menu-item" data-action="settings">
+                <span class="material-icons">settings</span>
+                <span class="start-menu-text">Settings</span>
+            </div>
+            <div class="start-menu-item" data-action="huggingface">
+                <span class="material-icons">cloud_download</span>
+                <span class="start-menu-text">Hugging Face Models</span>
+            </div>
+            <div class="start-menu-item" data-action="llamacpp-manager">
+                <span class="material-icons">build</span>
+                <span class="start-menu-text">Llama.cpp Releases</span>
+            </div>
+            <div class="start-menu-item" data-action="restart">
+                <span class="material-icons">restart_alt</span>
+                <span class="start-menu-text">Restart Server</span>
+            </div>
+            <div class="start-menu-separator"></div>
+            <div class="start-menu-item" data-action="about">
+                <span class="material-icons">info</span>
+                <span class="start-menu-text">About</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div class="context-menu hidden" id="context-menu">
+        <!-- This will be dynamically populated by desktop.js -->
+    </div>
+
+    <!-- Dock Context Menu -->
+    <div class="context-menu hidden" id="dock-context-menu">
+        <!-- This will be dynamically populated for dock items -->
+    </div>
+
+    <!-- Search Balloon removed - Integrated into Models View -->
+
+    <!-- Settings Window -->
+    <div class="window settings-window hidden" id="settings-window">
+        <div class="window-header">
+            <span class="window-title"><span class="material-icons">settings</span> Global Settings</span>
+            <div class="window-controls">
+                <button class="window-control minimize" onclick="desktop.minimizeWindow('settings-window')"></button>
+                <button class="window-control maximize" onclick="desktop.maximizeWindow('settings-window')"></button>
+                <button class="window-control close" onclick="desktop.closeSettingsPanel()"></button>
+            </div>
+        </div>
+        <div class="window-content" style="display: flex; gap: 20px; padding: 15px; position: relative;">
+            <div class="settings-left" style="flex: 1; min-width: 0; padding-bottom: 50px;">
+                <div class="property-group">
+                    <h4><span class="material-icons">folder</span> Model Directory</h4>
+                    <div class="property-row">
+                        <input type="text" class="property-input" id="models-directory"
+                            placeholder="Path to models folder (e.g., C:\AI\models)">
+                        <button class="browse-btn" onclick="desktop.browseFolder('models-directory')"
+                            title="Browse for folder"><span class="material-icons">folder_open</span></button>
+                    </div>
+                    <small style="color: var(--ubuntu-text-muted); font-size: 11px;">Directory where your .gguf model
+                        files
+                        are stored</small>
+                </div>
+                <div class="property-group">
+                    <h4><span class="material-icons">rocket_launch</span> Llama Server Path</h4>
+                    <div class="property-row">
+                        <input type="text" class="property-input" id="executable-folder"
+                            placeholder="Path to llama-server folder (e.g., C:\AI\llama.cpp\bin)">
+                        <button class="browse-btn" onclick="desktop.browseFolder('executable-folder')"
+                            title="Browse for folder"><span class="material-icons">folder_open</span></button>
+                    </div>
+                    <small style="color: var(--ubuntu-text-muted); font-size: 11px;">Folder containing the llama-server
+                        executable</small>
+                </div>
+                <div class="property-group">
+                    <h4><span class="material-icons">palette</span> Theme</h4>
+                    <div class="property-row" id="theme-selectors">
+                        <select class="property-input" id="theme-color"></select>
+                        <button id="theme-sync-button" class="sync-button" title="Toggle theme sync">
+                            <span class="material-icons">sync_alt</span>
+                        </button>
+                        <select class="property-input" id="background-color"></select>
+                    </div>
+                    <small style="color: var(--ubuntu-text-muted); font-size: 11px;">Change the interface colors. Left
+                        is
+                        for UI, right for background.</small>
+                </div>
+                <button class="settings-window-save" id="save-config"><span class="material-icons">save</span> Save
+                    Settings & Scan Models</button>
+            </div>
+            <div class="settings-right" style="flex: 0 0 280px; display: flex; flex-direction: column;">
+                <div class="about-section"
+                    style="background: linear-gradient(135deg, var(--theme-surface) 0%, var(--theme-surface-light) 50%, var(--theme-surface) 100%); border-radius: 8px; padding: 20px; border: 1px solid var(--theme-border); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <img src="assets/logo.png" alt="Arandu" style="width: 120px; height: 120px;">
+                    </div>
+                    <h3 style="margin: 0 0 10px 0; font-size: 18px; text-align: center; color: var(--theme-text);">
+                        Arandu</h3>
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <span id="app-version-badge"
+                            style="display: inline-block; padding: 4px 12px; background: var(--theme-primary); color: white; border-radius: 12px; font-size: 11px; font-weight: 500;">Loading...</span>
+                    </div>
+                    <div
+                        style="border-top: 1px solid var(--theme-border); padding-top: 15px; display: flex; flex-direction: column; gap: 8px;">
+                        <a href="#"
+                            onclick="desktop.openExternalLink('https://github.com/fredconex/Arandu'); return false;"
+                            style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; text-decoration: none; color: var(--theme-text); transition: background 0.2s;"
+                            onmouseover="this.style.background='var(--theme-hover)'"
+                            onmouseout="this.style.background='transparent'">
+                            <span class="material-icons"
+                                style="font-size: 18px; color: var(--theme-primary);">code</span>
+                            <span style="font-size: 12px;">GitHub Repository</span>
+                        </a>
+                        <a href="#"
+                            onclick="desktop.openExternalLink('https://github.com/fredconex/Arandu/releases'); return false;"
+                            style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; text-decoration: none; color: var(--theme-text); transition: background 0.2s;"
+                            onmouseover="this.style.background='var(--theme-hover)'"
+                            onmouseout="this.style.background='transparent'">
+                            <span class="material-icons"
+                                style="font-size: 18px; color: var(--theme-primary);">download</span>
+                            <span style="font-size: 12px;">Download Releases</span>
+                        </a>
+                        <a href="#"
+                            onclick="desktop.openExternalLink('https://www.paypal.com/donate/?hosted_button_id=24CJHH95X3AQS'); return false;"
+                            style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; text-decoration: none; color: var(--theme-text); transition: background 0.2s;"
+                            onmouseover="this.style.background='var(--theme-hover)'"
+                            onmouseout="this.style.background='transparent'">
+                            <span class="material-icons"
+                                style="font-size: 18px; color: var(--theme-primary);">favorite</span>
+                            <span style="font-size: 12px;">Support Development</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results Folder View -->
+    <div class="search-folder-view hidden" id="search-folder-view">
+        <div class="search-folder-content">
+            <div class="search-folder-header">
+                <div class="search-folder-top-row">
+                    <button class="search-folder-back" id="search-folder-back">
+                        <span class="material-icons">arrow_back</span>
+                    </button>
+                    <h2 class="search-folder-title" id="search-folder-title">Search Results</h2>
+                </div>
+                <div class="search-folder-sort-row">
+                    <p class="search-folder-stats" id="search-folder-stats">0 models • 0 GB</p>
+                    <div class="search-folder-sort-controls">
+                        <button class="sort-btn" data-sort="name" title="Sort by Name">
+                            <span class="material-icons">sort_by_alpha</span>
+                        </button>
+                        <button class="sort-btn" data-sort="size" title="Sort by Size">
+                            <span class="material-icons">storage</span>
+                        </button>
+                        <button class="sort-btn" data-sort="date" title="Sort by Last Modified">
+                            <span class="material-icons">schedule</span>
+                        </button>
+                        <button class="sort-btn hide-suppressed-btn" id="hide-suppressed-btn"
+                            title="Toggle hiding CLIP models">
+                            <span class="material-icons">visibility_off</span>
+                        </button>
+                        <button class="sort-btn favorites-toggle" data-action="toggle-favorites"
+                            title="Toggle Favorites on Top">
+                            <span class="material-icons">star</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-folder-filter">
+                <div class="search-input-group">
+                    <input type="text" class="search-folder-input" id="search-folder-input"
+                        placeholder="Filter models..." autocomplete="off">
+                    <span class="material-icons search-folder-icon">search</span>
+                    <div class="search-folder-actions">
+                        <button class="search-folder-hf" id="search-folder-hf"
+                            title="Search on Hugging Face">HF</button>
+                        <button class="search-folder-clear" id="search-folder-clear" title="Clear filter">
+                            <span class="material-icons">close</span>
+                        </button>
+                    </div>
+                    <!-- Search history dropdown for models view -->
+                    <div class="search-history-dropdown" id="search-folder-history-dropdown">
+                        <div class="search-history-header">
+                            <span class="search-history-title">Recent Searches</span>
+                            <button class="search-history-clear" id="search-folder-history-clear-all">Clear All</button>
+                        </div>
+                        <ul class="search-history-list" id="search-folder-history-list">
+                            <!-- History items will be populated here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-folder-grid" id="search-folder-grid">
+                <!-- Model cards will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Downloads Folder View -->
+    <div class="downloads-folder-view hidden" id="downloads-folder-view">
+        <div class="search-folder-content">
+            <div class="search-folder-header">
+                <div class="search-folder-top-row">
+                    <button class="search-folder-back" id="downloads-folder-back">
+                        <span class="material-icons">arrow_back</span>
+                    </button>
+                    <h2 class="search-folder-title" id="downloads-folder-title">Downloads</h2>
+                    <button class="search-folder-clear-btn" id="downloads-folder-clear-history"
+                        title="Clear completed downloads">
+                        <span class="material-icons">delete_sweep</span>
+                    </button>
+                </div>
+                <p class="search-folder-stats" id="downloads-folder-stats">0 downloads</p>
+            </div>
+
+            <div class="downloads-folder-grid" id="downloads-folder-grid">
+                <!-- Download cards will be populated here -->
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

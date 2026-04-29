@@ -1,0 +1,13 @@
+{
+  "name": "arandu-app",
+  "version": "0.6.2",
+  "description": "Arandu: Desktop UI for llama.cpp model management and server launching",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
