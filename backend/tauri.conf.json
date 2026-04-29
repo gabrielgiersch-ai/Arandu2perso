@@ -3,7 +3,7 @@
   "productName": "Arandu",
   "identifier": "com.Arandu",
   "build": {
-    "frontendDist": "../frontend"
+    "frontendDist": "../dist"
   },
   "app": {
     "withGlobalTauri": true,

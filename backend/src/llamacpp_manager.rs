@@ -186,23 +186,28 @@ fn cache_releases(releases: Vec<LlamaCppReleaseFrontend>) {
 }
 
 /// Fetch llama.cpp releases from GitHub API with proper rate limiting and caching
-pub async fn fetch_llamacpp_releases() -> Result<Vec<LlamaCppReleaseFrontend>, Box<dyn std::error::Error + Send + Sync>> {
-    // Check cache first
-    if let Some(cached_releases) = get_cached_releases() {
-        println!("Returning cached releases ({} releases)", cached_releases.len());
-        return Ok(cached_releases);
+pub async fn fetch_llamacpp_releases(repo_owner: Option<String>, repo_name: Option<String>) -> Result<Vec<LlamaCppReleaseFrontend>, Box<dyn std::error::Error + Send + Sync>> {
+    // Check cache first (only for default repo)
+    let is_default_repo = repo_owner.is_none() || repo_owner.as_deref() == Some("ggerganov");
+    if is_default_repo {
+        if let Some(cached_releases) = get_cached_releases() {
+            println!("Returning cached releases ({} releases)", cached_releases.len());
+            return Ok(cached_releases);
+        }
     }
     
     let client = reqwest::Client::new();
     
-    // Use the proper GitHub API endpoint with correct headers
-    let url = "https://api.github.com/repos/ggerganov/llama.cpp/releases";
+    // Use provided repo or default to ggerganov/llama.cpp
+    let owner = repo_owner.unwrap_or_else(|| "ggerganov".to_string());
+    let repo = repo_name.unwrap_or_else(|| "llama.cpp".to_string());
+    let url = format!("https://api.github.com/repos/{}/releases", owner);
     
-    println!("Fetching llama.cpp releases from: {}", url);
+    println!("Fetching {} releases from: {}", repo, url);
     
     // Build request with proper GitHub API headers
     let request = client
-        .get(url)
+        .get(&url)
         .header("User-Agent", "Arandu-Tauri/1.0")
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28");
@@ -273,8 +278,10 @@ pub async fn fetch_llamacpp_releases() -> Result<Vec<LlamaCppReleaseFrontend>, B
         .map(|r| r.into())
         .collect();
     
-    // Cache the results
-    cache_releases(frontend_releases.clone());
+    // Cache the results (only for default repo)
+    if is_default_repo {
+        cache_releases(frontend_releases.clone());
+    }
     
     Ok(frontend_releases)
 }
